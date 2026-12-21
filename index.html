@@ -297,7 +297,7 @@ function histHTML(){
 function setHTML(){
   return `<div class="set">
   <section><h2>Instalar la app</h2><p>En el PC, con Chrome o Edge: pulsa el icono de instalar de la barra de direcciones, o el menú → Instalar Taller de bicis. En Android, con Chrome: menú ⋮ → Añadir a pantalla de inicio o Instalar app. En iPhone, con Safari: Compartir → Añadir a pantalla de inicio. Funciona sin conexión y sube los cambios al volver.</p><div id="inst"></div></section>
-  <section><h2>Copia de seguridad</h2><p>Descarga o copia todos tus datos en un archivo, y recupéralos cuando quieras.</p><div class="acts"><button data-act="export">Exportar datos</button><button data-act="copy">Copiar datos</button><label class="b" style="display:inline-flex;align-items:center">Importar archivo<input id="imp" type="file" accept=".json,application/json" hidden></label></div></section>
+  <section><h2>Copia de seguridad</h2><p>Descarga o copia todos tus datos en un archivo. Al importar una copia, sustituye todo lo que haya en la app, así que puedes importarla las veces que quieras sin duplicar nada.</p><div class="acts"><button data-act="export">Exportar datos</button><button data-act="copy">Copiar datos</button><button class="danger" data-act="wipe">Borrar todos los datos</button><label class="b" style="display:inline-flex;align-items:center">Importar copia (sustituye)<input id="imp" type="file" accept=".json,application/json" hidden></label></div></section>
   <section><h2>Sobre los intervalos</h2><p>Los intervalos que se cargan al crear una bici son orientativos y genéricos. Ajústalos a lo que recomiende el fabricante de tus componentes y a tu forma de rodar. Cada tarea se controla por tiempo desde la última vez que la registraste, y pasa a "toca pronto" al llegar al 85&nbsp;% del plazo o cuando quedan menos de dos semanas.</p></section>
   <section><h2>Datos</h2><p>${S.bikes.length} bicis, ${S.tasks.length} tareas y ${S.logs.length} registros. Guardados en tu cuenta (${esc(session?.user?.email||'')}).</p><button data-act="logout">Cerrar sesión</button></section></div>`;
 }
@@ -386,6 +386,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
     case 'deltask':{const t=S.tasks.find(x=>x.id===id);close();del('tasks',id);toast('Tarea borrada',()=>save('tasks',t));break}
     case 'delbike':{const b=bike(id);ask('¿Borrar '+b.name+'?','Se borrarán también sus tareas y todo su historial. No se puede deshacer.','Borrar bici',()=>{S.tasks.filter(t=>t.bikeId===id).forEach(t=>del('tasks',t.id));S.logs.filter(l=>l.bikeId===id).forEach(l=>del('logs',l.id));del('bikes',id);if(filt===id)filt='all'});break}
     case 'export':doExport();break;
+    case 'wipe':ask('¿Borrar todos los datos?','Se borrarán todas las bicis, tareas y registros en todos tus dispositivos. Exporta antes una copia si la quieres guardar.','Borrar todo',()=>{replaceAll({});toast('Datos borrados')});break;
     case 'logout':ask('¿Cerrar sesión?','Tus datos siguen guardados en la nube. Este dispositivo dejará de mostrarlos hasta que vuelvas a entrar.','Cerrar sesión',async()=>{try{localStorage.removeItem(KEY)}catch(e){}if(outbox.length)await flush();await sb.auth.signOut();location.hash='#toca'});break;
     case 'copy':navigator.clipboard.writeText(dump()).then(()=>toast('Datos copiados al portapapeles'),()=>toast('No se pudo copiar'));break;
   }
@@ -396,7 +397,10 @@ document.addEventListener('change',e=>{if(e.target.id==='hb'){hb=e.target.value;
 addEventListener('hashchange',render);
 const dump=()=>JSON.stringify({app:'taller-bicis',version:1,exported:new Date().toISOString(),bikes:S.bikes,tasks:S.tasks,logs:S.logs},null,1);
 function doExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='taller-bicis-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-async function doImport(file){if(!file)return;try{const d=JSON.parse(await file.text());if(d.app!=='taller-bicis')throw 0;let n=0;for(const k of ['bikes','tasks','logs'])for(const o of d[k]||[])if(o&&o.id){save(k,o);n++}toast(n+' elementos importados')}catch(e){toast('El archivo no es una copia válida')}}
+async function doImport(file){if(!file)return;$('#imp').value='';let d;try{d=JSON.parse(await file.text());if(d.app!=='taller-bicis')throw 0}catch(e){return toast('El archivo no es una copia válida')}
+  const nb=(d.bikes||[]).length,nt=(d.tasks||[]).length,nl=(d.logs||[]).length;
+  ask('¿Sustituir tus datos por la copia?','Se borrará lo que hay ahora en la app ('+S.bikes.length+' bicis, '+S.tasks.length+' tareas, '+S.logs.length+' registros) y se cargará la copia ('+nb+' bicis, '+nt+' tareas, '+nl+' registros). En todos tus dispositivos.','Sustituir',()=>replaceAll(d))}
+async function replaceAll(d){await pull();let n=0;for(const k of ['bikes','tasks','logs']){const keep=new Set((d[k]||[]).map(o=>o&&o.id));for(const o of [...S[k]])if(!keep.has(o.id))del(k,o.id);for(const o of d[k]||[])if(o&&o.id){save(k,o);n++}}toast(n+' elementos cargados')}
 function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:3500)}
 $('#tundo').onclick=()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('on');f&&f()};
 
