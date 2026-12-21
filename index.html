@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taller de bicis</title>
+<meta name="description" content="Una app para llevar el mantenimiento de varias bicicletas: registras cada bici y cada mantenimiento, ajuste o reparación con su fecha. Define cada cuánto tiempo toca cada tarea y muestra qué está vencido o toca pronto, con barras de progreso y fecha prevista. Parecido a un cuaderno de taller o un registro de servicio de bicicleta.">
+<meta name="theme-color" content="#1f3fbf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taller bicis">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#14171c,#eceff3);--mut:light-dark(#5b6470,#9aa4b1);--line:light-dark(#e2e5ea,#272d36);--card:light-dark(#f3f4f6,#161b22);--band:light-dark(#1f3fbf,#142563);--btn:light-dark(#1f3fbf,#3a5cf0);--over:light-dark(#e8400f,#ff6a3d);--soon:light-dark(#c98a00,#f2b200);--ok:light-dark(#1f3fbf,#7d97ff);--nd:light-dark(#9aa3ad,#5d6672)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.band{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+#sync{font-size:14px;opacity:.85;margin-top:10px;min-height:1.5em}
+.login{max-width:420px}.login form{display:grid;gap:12px}
+.err{color:var(--over);font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,44px)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;opacity:.8}
+nav a[aria-current]{background:#fff;color:var(--band);opacity:1}
+#sum{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:end;margin-top:18px}
+.stat .big{font-size:clamp(40px,7vw,64px);display:block}
+.stat span{opacity:.85}
+.stat.over .big{color:#ffb199}.stat.soon .big{color:#ffd76a}
+#sum .grow{flex:1}
+button,.b{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--btn);border-color:var(--btn);color:#fff}
+.band button.p{background:#fff;color:var(--band);border-color:#fff}
+button.danger{color:var(--over)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--soon);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--btn)}
+main{padding:24px 0 calc(60px + env(safe-area-inset-bottom))}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.chips button{border-radius:999px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font-size:28px;margin:28px 0 12px;display:flex;gap:10px;align-items:center}
+h2 .n{font-size:16px;font-family:Barlow;font-weight:600;color:var(--mut)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.row{background:var(--card);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.row b{font-size:18px;display:block}
+.row .m{color:var(--mut);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;grid-column:1/-1}
+.bar i{display:block;height:100%;background:var(--c)}
+.row small{grid-column:1/-1;font-size:14px;color:var(--c);font-weight:600}
+.over{--c:var(--over)}.soon{--c:var(--soon)}.ok{--c:var(--ok)}.nodata{--c:var(--nd)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--line)}
+.pill.s{background:var(--c);color:#fff}
+details>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--mut)}
+.bike{border-top:1px solid var(--line);padding:24px 0}
+.bike:first-of-type{border-top:0}
+.bh{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.bh h3{font-size:34px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}
+th{text-align:start;font-size:14px;color:var(--mut);font-weight:600;padding:8px}
+td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+.empty{background:var(--card);border-radius:16px;padding:28px;max-width:640px}
+.empty h2{margin-top:0}
+.note{background:var(--card);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:15px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.tot{color:var(--mut);margin:0 0 8px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0009}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h3{font-size:28px}
+label{display:grid;gap:4px;font-weight:500;font-size:15px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ck{display:flex;gap:10px;align-items:center;font-weight:400}
+.cks{display:grid;gap:6px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.foot .l{margin-inline-end:auto}
+.hint{font-size:14px;color:var(--mut);margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
+#toast.on{display:flex}
+#toast button{min-height:36px;background:transparent;color:var(--bg);border-color:var(--bg)}
+.set{max-width:720px}.set section{border-top:1px solid var(--line);padding:18px 0}.set p{margin:6px 0 12px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-top:1px solid var(--line)}.g3{grid-template-columns:1fr}.filters{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>Taller de bicis</h1>
+    <nav id="tabs"><a href="#toca">Lo que toca</a><a href="#bicis">Bicis</a><a href="#historial">Historial</a><a href="#ajustes">Ajustes</a></nav>
+  </div>
+  <div id="sum"><div class="stat"><span>Cargando…</span></div></div>
+  <div id="sync" aria-live="polite"></div>
+</div></header>
+<main class="wrap" id="main"><p class="hint">Cargando tus datos…</p></main>
+<dialog id="dlg"><form id="f" novalidate></form></dialog>
+<div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">Deshacer</button></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const days=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+Math.round(n));return iso(d)};
+const fmtD=s=>s?pd(s).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'';
+const nf=n=>Math.round(n).toLocaleString('es-ES');
+const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return isFinite(n)?n:null};
+
+/* Intervalos orientativos por defecto: [nombre, cada cuántos días] */
+const TPL={
+  base:[['Limpiar y lubricar cadena',30],['Medir desgaste de cadena',90],['Cambiar cadena',365],['Cambiar cassette',730],['Cambiar pastillas delanteras',180],['Cambiar pastillas traseras',180],['Revisar presión y estado de cubiertas',14],['Cambiar cubiertas',365],['Ajustar cambios',180],['Revisar aprietes y tornillería',90],['Cambiar cables y fundas',365],['Engrasar dirección',365],['Engrasar pedalier',365],['Revisión general',365]],
+  hid:[['Purgar frenos hidráulicos',365]],
+  tub:[['Reponer líquido antipinchazos delantero',120],['Reponer líquido antipinchazos trasero',120]],
+  sus:[['Horquilla: mantenimiento de bajos',180],['Horquilla: mantenimiento completo',365],['Amortiguador: cámara de aire',180],['Amortiguador: mantenimiento completo',365]],
+  ebk:[['Motor: revisión y firmware',365],['Batería y conexiones',180]]
+};
+const TYPES={carretera:['Carretera',{hid:1}],gravel:['Gravel',{hid:1,tub:1}],mtb:['Montaña (MTB)',{hid:1,tub:1,sus:1}],urbana:['Urbana / paseo',{}],electrica:['Eléctrica',{hid:1,ebk:1}],otra:['Otra',{}]};
+const KINDS=['Mantenimiento','Ajuste','Reparación','Avería'];
+/* Tareas creadas con la versión que usaba km/horas: se pasan a tiempo una sola vez */
+const OLDDAYS={'Medir desgaste de cadena':90,'Cambiar cadena':365,'Cambiar cassette':730,'Cambiar cubiertas':365,'Cambiar cables y fundas':365,'Revisar pastillas o zapatas de freno':180};
+let migrated=false;
+const SPLIT={'Engrasar dirección y pedalier':['Engrasar dirección','Engrasar pedalier'],'Revisar pastillas o zapatas de freno':['Cambiar pastillas delanteras','Cambiar pastillas traseras'],'Cambiar pastillas de freno':['Cambiar pastillas delanteras','Cambiar pastillas traseras'],'Reponer líquido tubeless':['Reponer líquido antipinchazos delantero','Reponer líquido antipinchazos trasero']};
+function migrate(){
+  if(migrated||!ready())return;migrated=true;
+  for(let t of [...S.tasks]){
+    if(t.everyKm||t.everyHours)t={...t,everyKm:null,everyHours:null,everyDays:t.everyDays||OLDDAYS[t.name]||365};
+    const sp=SPLIT[t.name];
+    if(sp&&S.tasks.some(x=>x.bikeId===t.bikeId&&x.name===sp[0]))continue;
+    if(sp){if(t.name.includes('pastillas'))t.everyDays=t.everyDays&&t.everyDays!==90?t.everyDays:180;
+      const nid=uid();save('tasks',{...t,name:sp[0]});save('tasks',{...t,id:nid,name:sp[1]});
+      S.logs.filter(l=>(l.taskIds||[]).includes(t.id)).forEach(l=>save('logs',{...l,taskIds:[...l.taskIds,nid]}));continue}
+    const o=S.tasks.find(x=>x.id===t.id);if(o!==t)save('tasks',t);
+  }
+}
+
+let S={bikes:[],tasks:[],logs:[]},mode='loading',sb=null,session=null,loaded=false,outbox=[],flushing=false,filt='all',hq='',hb='all',cur=null,pendingDlg=null,undoFn=null,tt=0;
+let KEY='taller-bicis-v1',OUT='taller-outbox-v1';
+const bike=id=>S.bikes.find(b=>b.id===id);
+const byName=(a,b)=>(a.name||'').localeCompare(b.name||'','es');
+
+/* ---------- almacenamiento: copia local + sincronización con Supabase ---------- */
+const CFG=window.TALLER_CONFIG||{};
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(OUT,JSON.stringify(outbox))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');S=d?{bikes:d.bikes||[],tasks:d.tasks||[],logs:d.logs||[]}:{bikes:[],tasks:[],logs:[]};outbox=JSON.parse(localStorage.getItem(OUT)||'[]');loaded=!!d}catch(e){}}
+function setSync(t){const el=$('#sync');if(el)el.textContent=t}
+function syncLabel(){if(!session)return '';if(outbox.length)setSync(navigator.onLine?'Sincronizando '+outbox.length+' cambios…':'Sin conexión: '+outbox.length+' cambios se subirán al volver la conexión');else setSync('Sincronizado · '+session.user.email)}
+async function save(k,o){
+  const a=S[k],i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o);
+  outbox.push({op:'up',k,id:o.id,data:o});persistLocal();render();flush();
+}
+async function del(k,id){
+  S[k]=S[k].filter(x=>x.id!==id);outbox.push({op:'del',k,id});persistLocal();render();flush();
+}
+async function flush(){
+  if(flushing||!session||!navigator.onLine)return syncLabel();
+  flushing=true;
+  try{
+    while(outbox.length){
+      const it=outbox[0];
+      const r=it.op==='up'
+        ?await sb.from('items').upsert({user_id:session.user.id,kind:it.k,id:it.id,data:it.data,updated_at:new Date().toISOString()})
+        :await sb.from('items').delete().eq('kind',it.k).eq('id',it.id);
+      if(r.error)throw r.error;
+      outbox.shift();persistLocal();
+    }
+  }catch(e){console.warn(e);setTimeout(flush,15000)}
+  finally{flushing=false;syncLabel()}
+}
+async function pull(){
+  if(!session||!navigator.onLine)return syncLabel();
+  await flush();if(outbox.length)return;
+  const n={bikes:[],tasks:[],logs:[]};
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from('items').select('kind,id,data').order('kind').order('id').range(from,from+999);
+    if(error){setSync('No se pudo leer de la nube: '+error.message);return}
+    data.forEach(r=>n[r.kind]?.push({...r.data,id:r.id}));
+    if(data.length<1000)break;
+  }
+  if(outbox.length)return;
+  S=n;loaded=true;persistLocal();render();migrate();syncLabel();
+}
+function useSession(s){
+  const prev=session?.user?.id;session=s;
+  if(!s){mode='login';S={bikes:[],tasks:[],logs:[]};render();return}
+  if(prev===s.user.id&&mode==='cloud')return;
+  mode='cloud';migrated=false;KEY='taller-bicis-v1-'+s.user.id;OUT='taller-outbox-v1-'+s.user.id;
+  loadLocal();render();if(loaded)migrate();pull();
+}
+async function boot(){
+  if(!CFG.url||!CFG.key||!window.supabase){mode='config';render();return}
+  sb=window.supabase.createClient(CFG.url,CFG.key);
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){useSession(s);openDlg('newpass')}else setTimeout(()=>useSession(s),0)});
+  const {data}=await sb.auth.getSession();useSession(data.session);
+}
+addEventListener('online',()=>pull());
+addEventListener('offline',syncLabel);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+setInterval(()=>{if(document.visibilityState==='visible')pull()},120000);
+const ready=()=>mode==='cloud'&&loaded;
+
+/* ---------- cálculo de estado ---------- */
+function lastLog(t){return S.logs.filter(l=>(l.taskIds||[]).includes(t.id)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.created||'')<(a.created||'')?-1:1)[0]}
+function every(t){return t.everyDays?'cada '+dlabel(t.everyDays):'sin intervalo'}
+function dlabel(d){if(d%365===0)return d/365===1?'1 año':d/365+' años';if(d%30===0&&d>=60)return d/30+' meses';return d+' días'}
+function status(t){
+  const b=bike(t.bikeId);if(!b)return null;
+  const l=lastLog(t);
+  if(!l)return {st:'nodata',frac:-1,txt:'Sin registro todavía: indica cuándo lo hiciste por última vez',last:null,due:null};
+  let frac=0,dd=Infinity;const parts=[];
+  if(t.everyDays){const used=days(l.date,today()),rem=t.everyDays-used;frac=used/t.everyDays;dd=rem;parts.push(rem>=0?(rem===0?'vence hoy':'quedan '+dlabel2(rem)):'vencido hace '+dlabel2(-rem))}
+  let st=frac>=1?'over':frac>=.85||dd<=14?'soon':'ok';
+  const due=isFinite(dd)&&dd>0?addDays(today(),dd):null;
+  return {st,frac,txt:parts.join(' · ')||'Sin datos para calcular',last:l,due};
+}
+function dlabel2(d){return d===1?'1 día':d<60?d+' días':Math.round(d/30)+' meses'}
+const ST={over:'Vencido',soon:'Toca pronto',ok:'Al día',nodata:'Sin registro'};
+function allStatus(){return S.tasks.filter(t=>bike(t.bikeId)).map(t=>({t,s:status(t)}))}
+
+/* ---------- render ---------- */
+function view(){const h=location.hash.slice(1);return ['toca','bicis','historial','ajustes'].includes(h)?h:'toca'}
+function render(){
+  const v=view();
+  document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(mode==='login'){$('#sum').innerHTML='';setSync('');$('#main').innerHTML=loginHTML();return}
+  if(mode==='config'){$('#sum').innerHTML='';$('#main').innerHTML='<p class="note">Falta configurar la conexión con Supabase en config.js.</p>';return}
+  if(!ready()){$('#main').innerHTML='<p class="hint">Cargando tus datos…</p>';return}
+  const all=allStatus(),c={over:0,soon:0,ok:0,nodata:0};all.forEach(x=>c[x.s.st]++);
+  $('#sum').innerHTML=S.bikes.length?`<div class="stat over"><b class="big">${c.over}</b><span>vencidos</span></div><div class="stat soon"><b class="big">${c.soon}</b><span>tocan pronto</span></div><div class="stat"><b class="big">${c.ok}</b><span>al día</span></div>${c.nodata?`<div class="stat"><b class="big">${c.nodata}</b><span>sin registro</span></div>`:''}<div class="grow"></div><button class="p" data-act="log">Registrar trabajo</button>`
+    :`<div class="stat"><span>Empieza añadiendo tus bicis.</span></div>`;
+  const m=$('#main');
+  const note='';
+  if(!S.bikes.length&&v!=='ajustes'){m.innerHTML=note+emptyHTML();return afterRender()}
+  m.innerHTML=note+({toca:tocaHTML,bicis:bicisHTML,historial:histHTML,ajustes:setHTML})[v](all);
+  afterRender();
+}
+function afterRender(){if(view()==='ajustes')setupInstall()}
+function loginHTML(){return `<div class="login"><h2>Entra en tu taller</h2><p class="hint">Usa el mismo email y contraseña en el móvil y en todos tus PCs: verás los mismos datos.</p><br>
+<form id="lf"><label>Email<input id="le" type="email" autocomplete="email" required></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password" required minlength="6"></label>
+<p class="err" id="lerr"></p><div class="acts"><button class="p" id="lin">Entrar</button><button type="button" id="lup">Crear cuenta</button><button type="button" id="lfg">He olvidado la contraseña</button></div></form></div>`}
+const MINE=[['Mendiz','carretera'],['Ridley','mtb'],['Massi','mtb']];
+function emptyHTML(){return `<div class="empty"><h2>Añade tus bicis</h2><p>Al crearlas se cargan intervalos de mantenimiento típicos según el tipo de bici: transmisión, frenos y cubiertas, y además suspensión en las BTT. Después puedes cambiarlos, borrarlos o añadir los tuyos.</p><div class="acts"><button class="p" data-act="quick">Crear Mendiz (carretera), Ridley y Massi (BTT)</button><button data-act="bike">Añadir otra bici</button></div></div>`}
+function addTpl(b,groups){for(const g of groups)TPL[g].forEach(([name,everyDays])=>save('tasks',{id:uid(),bikeId:b.id,name,everyDays,notes:''}))}
+function quick(){for(const [name,type] of MINE){const p=TYPES[type][1];const b={id:uid(),name,type};save('bikes',b);addTpl(b,['base',...['hid','tub','sus','ebk'].filter(g=>p[g])])}location.hash='#bicis';toast('Bicis creadas. Usa Registrar para apuntar cuándo hiciste cada tarea por última vez.')}
+function chips(){if(S.bikes.length<2)return '';return `<div class="chips" role="group" aria-label="Filtrar por bici"><button data-act="filt" data-id="all" aria-pressed="${filt==='all'}">Todas</button>${[...S.bikes].sort(byName).map(b=>`<button data-act="filt" data-id="${esc(b.id)}" aria-pressed="${filt===b.id}">${esc(b.name)}</button>`).join('')}</div>`}
+function rowHTML({t,s}){
+  const b=bike(t.bikeId),w=s.st==='nodata'?0:Math.min(100,Math.max(3,s.frac*100));
+  const due=s.due&&s.st!=='over'?' · previsto ~'+fmtD(s.due):'';
+  const last=s.last?'último '+fmtD(s.last.date):'';
+  return `<div class="row ${s.st}"><div><b>${esc(t.name)}</b><span class="m">${esc(b.name)} · ${esc(every(t))}${last?' · '+esc(last):''}</span></div><button data-act="done" data-id="${esc(t.id)}">${s.st==='nodata'?'Registrar':'Hecho'}</button><div class="bar"><i style="width:${w}%"></i></div><small>${esc(s.txt+due)}</small></div>`;
+}
+function tocaHTML(all){
+  const L=all.filter(x=>filt==='all'||x.t.bikeId===filt);
+  const g=k=>L.filter(x=>x.s.st===k).sort((a,b)=>b.s.frac-a.s.frac||byName(a.t,b.t));
+  const over=g('over'),soon=g('soon'),nod=g('nodata'),ok=g('ok');
+  let h=chips();
+  if(!L.length)h+='<p>Esta bici no tiene tareas de mantenimiento. Añádelas desde la pestaña Bicis.</p>';
+  if(!over.length&&!soon.length&&L.length)h+='<p class="note">Nada vencido ni próximo.</p>';
+  if(over.length)h+=`<h2>Vencido <span class="n">${over.length}</span></h2><div class="list">${over.map(rowHTML).join('')}</div>`;
+  if(soon.length)h+=`<h2>Toca pronto <span class="n">${soon.length}</span></h2><div class="list">${soon.map(rowHTML).join('')}</div>`;
+  if(nod.length)h+=`<h2>Sin registro <span class="n">${nod.length}</span></h2><p class="hint">Pulsa Registrar e indica la fecha de la última vez que lo hiciste.</p><br><div class="list">${nod.map(rowHTML).join('')}</div>`;
+  if(ok.length)h+=`<details><summary>Al día (${ok.length})</summary><div class="list">${ok.map(rowHTML).join('')}</div></details>`;
+  return h;
+}
+function bicisHTML(){
+  return `<div class="acts" style="justify-content:flex-end"><button class="p" data-act="bike">Añadir bici</button></div>`+[...S.bikes].sort(byName).map(b=>{
+    const ts=S.tasks.filter(t=>t.bikeId===b.id).map(t=>({t,s:status(t)})).sort((a,c)=>c.s.frac-a.s.frac||byName(a.t,c.t));
+    return `<section class="bike"><div class="bh"><div><h3>${esc(b.name)}</h3><span class="m">${esc(TYPES[b.type]?.[0]||'')}</span></div>
+      <div class="acts"><button data-act="bike" data-id="${esc(b.id)}">Editar</button><button data-act="task" data-bike="${esc(b.id)}">Añadir tarea</button></div></div>
+      ${ts.length?`<table class="stack"><thead><tr><th>Tarea</th><th>Intervalo</th><th>Última vez</th><th>Estado</th></tr></thead><tbody>${ts.map(({t,s})=>`<tr class="click ${s.st}" data-act="task" data-id="${esc(t.id)}" tabindex="0"><td><b>${esc(t.name)}</b></td><td>${esc(every(t))}</td><td>${s.last?esc(fmtD(s.last.date)):'—'}</td><td><span class="pill s">${ST[s.st]}</span> <span class="m">${esc(s.st==='nodata'?'':s.txt)}</span></td></tr>`).join('')}</tbody></table>`:'<p>Sin tareas. Añade una.</p>'}
+    </section>`}).join('');
+}
+function histHTML(){
+  const q=hq.trim().toLowerCase();
+  const L=S.logs.filter(l=>(hb==='all'||l.bikeId===hb)).map(l=>({l,b:bike(l.bikeId),tn:(l.taskIds||[]).map(id=>S.tasks.find(t=>t.id===id)?.name).filter(Boolean)}))
+    .filter(x=>!q||[x.l.title,x.l.notes,x.l.kind,x.b?.name,...x.tn].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>a.l.date<b.l.date?1:a.l.date>b.l.date?-1:(b.l.created||'')<(a.l.created||'')?-1:1);
+  const cost=L.reduce((s,x)=>s+(x.l.cost||0),0);
+  return `<div class="filters"><input id="hq" type="search" placeholder="Buscar en el historial" value="${esc(hq)}" aria-label="Buscar"><select id="hb" aria-label="Bici"><option value="all">Todas las bicis</option>${[...S.bikes].sort(byName).map(b=>`<option value="${esc(b.id)}"${hb===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select></div>
+  <p class="tot">${L.length} registros${cost?' · gasto total '+cost.toLocaleString('es-ES',{style:'currency',currency:'EUR'}):''}</p>
+  ${L.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Bici</th><th>Trabajo</th><th>Coste</th></tr></thead><tbody>${L.map(({l,b,tn})=>`<tr class="click" data-act="log" data-id="${esc(l.id)}" tabindex="0"><td>${esc(fmtD(l.date))}</td><td>${esc(b?.name||'—')}</td><td><span class="pill">${esc(l.kind||'')}</span> <b>${esc(l.title||tn.join(', ')||'Sin título')}</b>${l.title&&tn.length?'<br><span class="m">'+esc(tn.join(', '))+'</span>':''}${l.notes?'<br><span class="m">'+esc(l.notes)+'</span>':''}</td><td>${l.cost?esc(l.cost.toLocaleString('es-ES',{style:'currency',currency:'EUR'})):''}</td></tr>`).join('')}</tbody></table>`:'<p>No hay registros todavía.</p>'}`;
+}
+function setHTML(){
+  return `<div class="set">
+  <section><h2>Instalar la app</h2><p>En el PC, con Chrome o Edge: pulsa el icono de instalar de la barra de direcciones, o el menú → Instalar Taller de bicis. En Android, con Chrome: menú ⋮ → Añadir a pantalla de inicio o Instalar app. En iPhone, con Safari: Compartir → Añadir a pantalla de inicio. Funciona sin conexión y sube los cambios al volver.</p><div id="inst"></div></section>
+  <section><h2>Copia de seguridad</h2><p>Descarga o copia todos tus datos en un archivo, y recupéralos cuando quieras.</p><div class="acts"><button data-act="export">Exportar datos</button><button data-act="copy">Copiar datos</button><label class="b" style="display:inline-flex;align-items:center">Importar archivo<input id="imp" type="file" accept=".json,application/json" hidden></label></div></section>
+  <section><h2>Sobre los intervalos</h2><p>Los intervalos que se cargan al crear una bici son orientativos y genéricos. Ajústalos a lo que recomiende el fabricante de tus componentes y a tu forma de rodar. Cada tarea se controla por tiempo desde la última vez que la registraste, y pasa a "toca pronto" al llegar al 85&nbsp;% del plazo o cuando quedan menos de dos semanas.</p></section>
+  <section><h2>Datos</h2><p>${S.bikes.length} bicis, ${S.tasks.length} tareas y ${S.logs.length} registros. Guardados en tu cuenta (${esc(session?.user?.email||'')}).</p><button data-act="logout">Cerrar sesión</button></section></div>`;
+}
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view()==='ajustes')setupInstall()});
+function setupInstall(){const el=$('#inst');if(!el||!installEvt)return;el.innerHTML='<button class="p" id="ib">Instalar en este dispositivo</button>';$('#ib').onclick=async()=>{installEvt.prompt();await installEvt.userChoice;installEvt=null;el.innerHTML=''}}
+
+/* ---------- diálogos ---------- */
+const dlg=$('#dlg'),F=$('#f'),fe=n=>F.elements.namedItem(n);
+function fv(){const o={};for(const e of F.elements){if(!e.name)continue;if(e.type==='checkbox'){if(e.dataset.multi){(o[e.name]=o[e.name]||[]);if(e.checked)o[e.name].push(e.value)}else o[e.name]=e.checked}else o[e.name]=e.value}return o}
+function fill(vals){for(const e of F.elements){if(!e.name||!(e.name in vals))continue;const v=vals[e.name];if(e.type==='checkbox')e.checked=e.dataset.multi?v.includes(e.value):!!v;else e.value=v}}
+function openDlg(kind,arg,vals){
+  cur={kind,arg};F.innerHTML=DLG[kind](arg);
+  if(vals)fill(vals);
+  if(!dlg.open)dlg.showModal();
+  F.querySelector('input:not([type=hidden]):not([type=checkbox]),select')?.focus();
+}
+function close(){cur=null;dlg.close()}
+dlg.addEventListener('close',()=>{cur=null});
+const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
+const DLG={
+  bike(id){const b=bike(id)||{};const nw=!b.id;const pr=TYPES.carretera[1];
+    return `<h3>${nw?'Nueva bici':'Editar bici'}</h3>
+    <label>Nombre<input name="name" required value="${esc(b.name||'')}" placeholder="Por ejemplo, la de carretera"></label>
+    <label>Tipo<select name="type" id="btype">${opt(Object.fromEntries(Object.entries(TYPES).map(([k,v])=>[k,v[0]])),b.type||'carretera')}</select></label>
+    ${nw?`<p class="hint">Cargar intervalos típicos para:</p><div class="cks">
+      <label class="ck"><input type="checkbox" name="t_base" checked> Transmisión, cubiertas, frenos y revisión general</label>
+      <label class="ck"><input type="checkbox" name="t_hid"${pr.hid?' checked':''}> Frenos hidráulicos</label>
+      <label class="ck"><input type="checkbox" name="t_tub"> Ruedas tubeless (líquido antipinchazos)</label>
+      <label class="ck"><input type="checkbox" name="t_sus"> Suspensión (horquilla y amortiguador)</label>
+      <label class="ck"><input type="checkbox" name="t_ebk"> Motor y batería (eléctrica)</label></div>`:''}
+    <div class="foot">${nw?'':`<button type="button" class="danger l" data-act="delbike" data-id="${esc(b.id)}">Borrar bici</button>`}<button type="button" data-act="close">Cancelar</button><button class="p">Guardar</button></div>`},
+  task(a){const t=S.tasks.find(x=>x.id===a)||{bikeId:a};const nw=!t.id;return `<h3>${nw?'Nueva tarea':'Editar tarea'}</h3>
+    <label>Qué hay que hacer<input name="name" required value="${esc(t.name||'')}"></label>
+    <label>Bici<select name="bikeId">${opt(Object.fromEntries(S.bikes.map(b=>[b.id,b.name])),t.bikeId)}</select></label>
+    <div class="g2"><label>Repetir cada<input name="every" inputmode="numeric" value="${t.everyDays?(t.everyDays%365===0?t.everyDays/365:t.everyDays%30===0?t.everyDays/30:t.everyDays):''}"></label><label>Unidad<select name="unit">${opt({d:'días',m:'meses',y:'años'},!t.everyDays?'m':t.everyDays%365===0?'y':t.everyDays%30===0?'m':'d')}</select></label></div>
+    <label>Notas<textarea name="notes" rows="2">${esc(t.notes||'')}</textarea></label>
+    <div class="foot">${nw?'':`<button type="button" class="danger l" data-act="deltask" data-id="${esc(t.id)}">Borrar</button><button type="button" data-act="done" data-id="${esc(t.id)}">Registrar hecho</button>`}<button type="button" data-act="close">Cancelar</button><button class="p">Guardar</button></div>`},
+  log(a){const l=typeof a==='string'?S.logs.find(x=>x.id===a):null;const o=l||{bikeId:a?.bikeId||(filt!=='all'&&bike(filt)?filt:[...S.bikes].sort(byName)[0]?.id),taskIds:a?.taskIds||[],date:today(),kind:'Mantenimiento'};
+        return `<h3>${l?'Editar registro':'Registrar trabajo'}</h3>
+    <div class="g2"><label>Bici<select name="bikeId" id="lbike">${opt(Object.fromEntries([...S.bikes].sort(byName).map(b=>[b.id,b.name])),o.bikeId)}</select></label><label>Tipo<select name="kind">${opt(Object.fromEntries(KINDS.map(k=>[k,k])),o.kind)}</select></label></div>
+    <label>Fecha<input type="date" name="date" value="${esc(o.date)}"></label>
+    <p class="hint">Tareas que cubre (reinicia su contador):</p><div class="cks" id="ltasks">${taskChecks(o.bikeId,o.taskIds)}</div>
+    <label>Descripción<input name="title" value="${esc(o.title||'')}" placeholder="Por ejemplo, cambio de pastillas delanteras"></label>
+    <div class="g2"><label>Coste (€)<input name="cost" inputmode="decimal" value="${o.cost??''}"></label><span></span></div>
+    <label>Notas<textarea name="notes" rows="2" placeholder="Piezas, marca, par de apriete…">${esc(o.notes||'')}</textarea></label>
+    <div class="foot">${l?`<button type="button" class="danger l" data-act="dellog" data-id="${esc(l.id)}">Borrar</button>`:''}<button type="button" data-act="close">Cancelar</button><button class="p">Guardar</button></div>`},
+  newpass(){return `<h3>Nueva contraseña</h3><label>Contraseña nueva<input name="np" type="password" autocomplete="new-password" minlength="6"></label><div class="foot"><button type="button" data-act="close">Cancelar</button><button class="p">Guardar</button></div>`},
+  confirm(a){return `<h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><div class="foot"><button type="button" data-act="close">Cancelar</button><button class="p" style="background:var(--over);border-color:var(--over)">${esc(a.ok)}</button></div>`}
+};
+function taskChecks(bid,sel){const ts=S.tasks.filter(t=>t.bikeId===bid).sort(byName);return ts.length?ts.map(t=>`<label class="ck"><input type="checkbox" name="taskIds" data-multi="1" value="${esc(t.id)}"${sel.includes(t.id)?' checked':''}> ${esc(t.name)}</label>`).join(''):'<span class="hint">Esta bici no tiene tareas.</span>'}
+let confirmFn=null;
+F.addEventListener('change',e=>{if(e.target.id==='lbike'){const b=bike(e.target.value)||{};$('#ltasks').innerHTML=taskChecks(e.target.value,[]);}
+  if(e.target.id==='btype'&&cur.kind==='bike'&&!cur.arg){const p=TYPES[e.target.value][1];for(const k of ['hid','tub','sus','ebk'])fe('t_'+k).checked=!!p[k]}});
+F.addEventListener('submit',e=>{e.preventDefault();const v=fv(),k=cur.kind,a=cur.arg;
+  if(k==='confirm'){const fn=confirmFn;close();fn&&fn();return}
+  if(k==='newpass'){if((v.np||'').length<6)return;sb.auth.updateUser({password:v.np}).then(r=>toast(r.error?r.error.message:'Contraseña cambiada'));close();return}
+  if((k==='bike'||k==='task')&&!v.name.trim()){fe('name').focus();return}
+  if(k==='bike'){const old=bike(a)||{};
+    const b={...old,id:old.id||uid(),name:v.name.trim(),type:v.type};
+    save('bikes',b);
+    if(!old.id)addTpl(b,['base','hid','tub','sus','ebk'].filter(g=>v['t_'+g]));
+    close();if(!old.id){location.hash='#bicis';toast('Bici creada con sus intervalos. Usa Registrar para apuntar lo último que le hiciste.')}return}
+
+  if(k==='task'){const old=S.tasks.find(x=>x.id===a)||{};save('tasks',{...old,id:old.id||uid(),bikeId:v.bikeId,name:v.name.trim(),everyKm:null,everyHours:null,everyDays:num(v.every)?Math.round(num(v.every)*({d:1,m:30,y:365}[v.unit]||1)):null,notes:v.notes});close();return}
+  if(k==='log'){const old=typeof a==='string'?S.logs.find(x=>x.id===a)||{}:{};
+    const l={...old,id:old.id||uid(),bikeId:v.bikeId,kind:v.kind,date:v.date||today(),taskIds:v.taskIds||[],title:v.title.trim(),cost:num(v.cost),notes:v.notes.trim(),created:old.created||new Date().toISOString()};
+    save('logs',l);
+
+    close();toast(old.id?'Registro actualizado':'Trabajo registrado');return}
+});
+function ask(title,text,ok,fn){confirmFn=fn;openDlg('confirm',{title,text,ok})}
+
+/* ---------- acciones ---------- */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const id=el.dataset.id,act=el.dataset.act;
+  if(el.tagName==='BUTTON'&&el.type==='submit'&&!el.dataset.act)return;
+  switch(act){
+    case 'close':close();break;
+    case 'quick':el.disabled=true;quick();break;
+    case 'filt':filt=id;render();break;
+    case 'bike':openDlg('bike',id);break;
+    case 'task':openDlg('task',id||el.dataset.bike);break;
+    case 'done':{const t=S.tasks.find(x=>x.id===id);openDlg('log',{bikeId:t.bikeId,taskIds:[id]});fe('title').value='';break}
+    case 'log':openDlg('log',id||null);break;
+    case 'dellog':{const l=S.logs.find(x=>x.id===id);close();del('logs',id);toast('Registro borrado',()=>save('logs',l));break}
+    case 'deltask':{const t=S.tasks.find(x=>x.id===id);close();del('tasks',id);toast('Tarea borrada',()=>save('tasks',t));break}
+    case 'delbike':{const b=bike(id);ask('¿Borrar '+b.name+'?','Se borrarán también sus tareas y todo su historial. No se puede deshacer.','Borrar bici',()=>{S.tasks.filter(t=>t.bikeId===id).forEach(t=>del('tasks',t.id));S.logs.filter(l=>l.bikeId===id).forEach(l=>del('logs',l.id));del('bikes',id);if(filt===id)filt='all'});break}
+    case 'export':doExport();break;
+    case 'logout':ask('¿Cerrar sesión?','Tus datos siguen guardados en la nube. Este dispositivo dejará de mostrarlos hasta que vuelvas a entrar.','Cerrar sesión',async()=>{try{localStorage.removeItem(KEY)}catch(e){}if(outbox.length)await flush();await sb.auth.signOut();location.hash='#toca'});break;
+    case 'copy':navigator.clipboard.writeText(dump()).then(()=>toast('Datos copiados al portapapeles'),()=>toast('No se pudo copiar'));break;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-act]'))e.target.click()});
+document.addEventListener('input',e=>{if(e.target.id==='hq'){hq=e.target.value;const p=e.target.selectionStart;render();const n=$('#hq');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{if(e.target.id==='hb'){hb=e.target.value;render()}if(e.target.id==='imp')doImport(e.target.files[0])});
+addEventListener('hashchange',render);
+const dump=()=>JSON.stringify({app:'taller-bicis',version:1,exported:new Date().toISOString(),bikes:S.bikes,tasks:S.tasks,logs:S.logs},null,1);
+function doExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='taller-bicis-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function doImport(file){if(!file)return;try{const d=JSON.parse(await file.text());if(d.app!=='taller-bicis')throw 0;let n=0;for(const k of ['bikes','tasks','logs'])for(const o of d[k]||[])if(o&&o.id){save(k,o);n++}toast(n+' elementos importados')}catch(e){toast('El archivo no es una copia válida')}}
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:3500)}
+$('#tundo').onclick=()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('on');f&&f()};
+
+/* inicio de sesión */
+document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();await auth('in')},true);
+document.addEventListener('click',e=>{if(e.target.id==='lup')auth('up');if(e.target.id==='lfg')auth('forgot')});
+async function auth(kind){
+  const email=$('#le').value.trim(),pass=$('#lp').value,err=$('#lerr');err.textContent='';
+  if(!email){err.textContent='Escribe tu email';return}
+  if(kind!=='forgot'&&pass.length<6){err.textContent='La contraseña debe tener al menos 6 caracteres';return}
+  let r;
+  if(kind==='in')r=await sb.auth.signInWithPassword({email,password:pass});
+  if(kind==='up'){r=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:location.origin+location.pathname}});if(!r.error&&!r.data.session){err.textContent='';toast('Te hemos enviado un correo para confirmar la cuenta. Ábrelo y vuelve aquí.');return}}
+  if(kind==='forgot'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(!r.error){toast('Te hemos enviado un correo para cambiar la contraseña.');return}}
+  if(r?.error)err.textContent=r.error.message==='Invalid login credentials'?'Email o contraseña incorrectos':r.error.message;
+}
+render();boot();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
